@@ -60,6 +60,7 @@ function coursePage(course) {
     <section class="page-heading ${course.id}"><span class="course-mark" aria-hidden="true">${course.mark}</span><p class="level">${course.level}</p>
     <h1>${course.name}</h1><p>${course.description}</p>
     <a class="button" href="${lessonUrl(course, Math.max(0, next))}">${next < 0 ? 'Qayta ko‘rish' : count(course) ? 'Davom ettirish' : 'Birinchi darsni boshlash'} <span aria-hidden="true">↗</span></a></section>
+    <div class="study-actions"><a class="button secondary" href="#vocabulary/${course.id}">Lug‘at</a><a class="button secondary" href="#test/${course.id}">Kurs testi</a></div>
     <section class="lesson-list"><h2>Darslar</h2>
     <ol>${course.lessons.map((lesson, index) => `<li><a href="${lessonUrl(course, index)}"><span>${String(index + 1).padStart(2, '0')}</span><strong>${lesson.title}</strong><span>${completed.has(lessonKey(course, index)) ? '✓ Bajarildi' : '→'}</span></a></li>`).join('')}</ol></section>`;
 }
@@ -72,9 +73,10 @@ function lessonPage(course, index) {
     <p class="level">${course.name} · ${index + 1} / ${course.lessons.length}-dars</p>
     <h1>${lesson.title}</h1>
     <section class="lesson-panel"><h2>Tushuntirish</h2><p>${lesson.explanation}</p>
-    <h2>Misol</h2><pre><code id="example"></code></pre></section>
+    <h2>Misol</h2><pre><code id="example"></code></pre>${audioPanel(course, index)}</section>
+    ${studyPanel(course, index)}
     <form class="lesson-panel quiz" id="quiz">
-      <h2>Mashq</h2>
+      <h2>Dars testi</h2>
       <fieldset><legend>${lesson.question}</legend>
       ${lesson.options.map((option, value) => `<label><input name="answer" type="radio" value="${value}" required> <span>${option}</span></label>`).join('')}
       </fieldset>
@@ -104,17 +106,26 @@ function progressPage() {
 function render() {
   const route = location.hash.slice(1) || 'home';
   const [id, number] = route.split('/');
-  const course = courses.find(item => item.id === id);
+  studyAudio.pause();
+  const studyRoute = id === 'vocabulary' || id === 'test';
+  const course = courses.find(item => item.id === (studyRoute ? number : id)) || (id === 'vocabulary' ? courses[0] : undefined);
   const index = Number(number) - 1;
   const lesson = course && Number.isInteger(index) && course.lessons[index];
   for (const link of document.querySelectorAll('[data-nav]')) {
-    const active = link.dataset.nav === (course ? 'courses' : route);
+    const active = link.dataset.nav === (id === 'vocabulary' ? 'vocabulary' : course ? 'courses' : route);
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (lesson) {
+  if (id === 'vocabulary') {
+    app.innerHTML = vocabularyPage(course);
+    wireVocabulary(course);
+  } else if (id === 'test' && course) {
+    app.innerHTML = testPage(course);
+    wireCourseTest(course);
+  } else if (lesson) {
     app.innerHTML = lessonPage(course, index);
     app.querySelector('#example').textContent = lesson.example;
+    wireStudy(course, index);
     app.querySelector('#quiz').addEventListener('submit', event => {
       event.preventDefault();
       const correct = Number(new FormData(event.currentTarget).get('answer')) === lesson.answer;
@@ -140,7 +151,7 @@ function render() {
   } else {
     app.innerHTML = home();
   }
-  document.title = (lesson?.title || course?.name || (route === 'progress' ? 'Natijalar' : route === 'courses' ? 'Kurslar' : 'O‘quv maydoni')) + ' — Teacher';
+  document.title = (id === 'vocabulary' ? 'Lug‘at' : id === 'test' && course ? course.name + ' testi' : lesson?.title || course?.name || (route === 'progress' ? 'Natijalar' : route === 'courses' ? 'Kurslar' : 'O‘quv maydoni')) + ' — Teacher';
 }
 
 window.addEventListener('hashchange', () => {
