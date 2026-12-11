@@ -120,7 +120,7 @@ function wireVocabulary(course) {
 function testPage(course) {
   return `<article class="lesson">
     <a class="back" href="#${course.id}">← ${course.name}</a>
-    <h1>${course.name} testi</h1>
+    <h1>${course.name} yakuniy testi</h1><p>Har bir darsdan bittadan savol. Yakunda ball va javob izohlarini ko‘rasiz.</p>
     <form id="course-test" class="lesson-panel">
       ${course.lessons.map((lesson, index) => `<fieldset><legend>${index + 1}. ${lesson.question}</legend>
       ${lesson.options.map((option, value) => `<label class="test-option"><input type="radio" name="q${index}" value="${value}" required> ${option}</label>`).join('')}

@@ -56,23 +56,49 @@ function home() {
 
 function coursePage(course) {
   const next = firstOpen(course);
+  const plan = curriculum[course.id];
+  let start = 0;
+  const units = plan.units.map(([title, end, goal], unit) => {
+    const lessons = course.lessons.slice(start, end).map((lesson, offset) => {
+      const index = start + offset;
+      return `<li><a href="${lessonUrl(course, index)}"><span>${String(index + 1).padStart(2, '0')}</span><strong>${lesson.title}</strong><span>${completed.has(lessonKey(course, index)) ? '✓ Bajarildi' : '→'}</span></a></li>`;
+    }).join('');
+    const progress = course.lessons.slice(start, end).filter((_, offset) => completed.has(lessonKey(course, start + offset))).length;
+    const size = end - start;
+    start = end;
+    return `<details class="unit" ${unit === 0 || (next >= end - size && next < end) ? 'open' : ''}>
+      <summary><strong>${title}</strong><span>${progress} / ${size} dars</span></summary>
+      <p>${goal}</p><ol>${lessons}</ol>
+    </details>`;
+  }).join('');
   return `<a class="back" href="#courses">← Barcha kurslar</a>
     <section class="page-heading ${course.id}"><span class="course-mark" aria-hidden="true">${course.mark}</span><p class="level">${course.level}</p>
     <h1>${course.name}</h1><p>${course.description}</p>
+    <p>${plan.units.length} modul · ${course.lessons.length} dars · ${count(course)} ta bajarildi</p>
     <a class="button" href="${lessonUrl(course, Math.max(0, next))}">${next < 0 ? 'Qayta ko‘rish' : count(course) ? 'Davom ettirish' : 'Birinchi darsni boshlash'} <span aria-hidden="true">↗</span></a></section>
-    <div class="study-actions"><a class="button secondary" href="#vocabulary/${course.id}">Lug‘at</a><a class="button secondary" href="#test/${course.id}">Kurs testi</a></div>
-    <section class="lesson-list"><h2>Darslar</h2>
-    <ol>${course.lessons.map((lesson, index) => `<li><a href="${lessonUrl(course, index)}"><span>${String(index + 1).padStart(2, '0')}</span><strong>${lesson.title}</strong><span>${completed.has(lessonKey(course, index)) ? '✓ Bajarildi' : '→'}</span></a></li>`).join('')}</ol></section>`;
+    <div class="study-actions"><a class="button secondary" href="#vocabulary/${course.id}">Lug‘at</a><a class="button secondary" href="#test/${course.id}">Yakuniy test</a></div>
+    <section class="lesson-list"><h2>Kurs mundarijasi</h2>${units}</section>
+    <section class="lesson-panel course-project"><h2>Yakuniy amaliyot</h2>
+      <p>${plan.project[0]}</p>
+      <details><summary>Namuna javob</summary><pre><code id="project-example"></code></pre></details>
+    </section>
+    <section class="lesson-panel course-project"><h2>Manba</h2>
+      <p>Qo‘shimcha o‘qish va qoidalarni tekshirish uchun.</p>
+      <a class="source-link" href="${plan.source[1]}" target="_blank" rel="noopener noreferrer">${plan.source[0]} ↗</a>
+    </section>`;
 }
 
 function lessonPage(course, index) {
   const lesson = course.lessons[index];
   const key = lessonKey(course, index);
+  const plan = curriculum[course.id];
+  const unit = plan.units.find(([, end]) => index < end);
+  const note = plan.notes[index];
   return `<article class="lesson">
     <a class="back" href="#${course.id}">← ${course.name} darslari</a>
     <p class="level">${course.name} · ${index + 1} / ${course.lessons.length}-dars</p>
     <h1>${lesson.title}</h1>
-    <section class="lesson-panel"><h2>Tushuntirish</h2><p>${lesson.explanation}</p>
+    <section class="lesson-panel"><p class="lesson-unit">${unit[0]}</p><h2>Tushuntirish</h2><p>${lesson.explanation}</p>${note ? `<p class="lesson-note">${note}</p>` : ''}
     <h2>Misol</h2><pre><code id="example"></code></pre>${audioPanel(course, index)}</section>
     ${studyPanel(course, index)}
     <form class="lesson-panel quiz" id="quiz">
@@ -144,6 +170,7 @@ function render() {
     });
   } else if (course) {
     app.innerHTML = coursePage(course);
+    app.querySelector('#project-example').textContent = curriculum[course.id].project[1];
   } else if (route === 'progress') {
     app.innerHTML = progressPage();
   } else if (route === 'courses') {

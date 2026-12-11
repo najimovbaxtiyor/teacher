@@ -152,3 +152,13 @@ details p { margin-bottom: 0; }
 .test-option { display: block; padding-block: 5px; cursor: pointer; }
 #course-test fieldset + fieldset { border-top: 1px solid var(--line); }
 #course-test fieldset { margin-bottom: 22px; }
+.unit { border: 1px solid var(--line); border-radius: 12px; background: #fffefa; padding: 0 16px; }
+.unit > summary { padding: 15px 0; }
+.unit > summary span { display: inline-block; color: var(--muted); font-size: .85rem; margin-inline-start: 9px; }
+.unit > p { color: var(--muted); margin: 0; }
+.unit ol { margin-block: 5px 10px; }
+.unit li:last-child a { border-bottom: 0; }
+.course-project { max-width: 780px; margin-top: 18px; }
+.source-link { color: var(--green); font-weight: 700; text-decoration: underline; }
+.lesson-unit { color: var(--muted); font-size: .9rem; margin: 0 0 8px; }
+.lesson-note { border-inline-start: 3px solid #83a27c; padding-inline-start: 12px; }
