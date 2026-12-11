@@ -171,3 +171,16 @@ details p { margin-bottom: 0; }
 .speech-panel blockquote { margin: 12px 0; padding: 12px; background: #e9eee5; border-radius: 8px; font-weight: 700; }
 .speech-panel textarea { font: inherit; display: block; width: 100%; border: 1px solid #8b978b; border-radius: 8px; padding: 10px; resize: vertical; margin-top: 6px; }
 #test-next { margin-top: 12px; }
+.book-list, .topic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-top: 16px; }
+.book-guide h3 { font-size: 1rem; margin-top: 14px; }
+.book-guide ol, .course-project ul { padding-left: 22px; line-height: 1.7; }
+.topic-step { padding-bottom: 9px; }
+.topic-step label { display: block; margin-top: 10px; }
+.practice-answer { display: block; margin-top: 6px; padding: 9px; width: 100%; resize: vertical; font: inherit; border: 1px solid #8b978b; border-radius: 8px; }
+.vocabulary-filter { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+.vocabulary-filter select { display: block; font: inherit; width: 100%; min-width: 0; margin-top: 7px; padding: 10px; border: 1px solid #8b978b; border-radius: 8px; background: white; color: var(--ink); }
+#word-list code { display: block; font-size: .85em; overflow-wrap: anywhere; margin-top: 4px; }
+#word-list small { display: block; color: var(--muted); margin-top: 3px; }
+@media (max-width: 640px) {
+  .book-list, .topic-grid, .vocabulary-filter { grid-template-columns: minmax(0, 1fr); }
+}

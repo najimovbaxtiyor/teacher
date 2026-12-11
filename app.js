@@ -17,7 +17,7 @@ function courseCards() {
   return courses.map(course => `
     <a class="course-card ${course.id}" href="#${course.id}">
       <span class="course-mark" aria-hidden="true">${course.mark}</span>
-      <span class="level">${course.level}</span>
+      <span class="level">1–${courseLevels(course).length}-daraja</span>
       <h3>${course.name}</h3>
       <p>${course.description}</p>
       <span class="card-bottom"><span>${count(course) ? count(course) + ' / ' : ''}${course.lessons.length} dars</span><span class="arrow" aria-hidden="true">↗</span></span>
@@ -39,7 +39,7 @@ function home() {
         <p class="intro">Ingliz tili, rus tili va Python’ni o‘zbekcha tushuntirishlar, misollar va mashqlar bilan o‘rganing.</p>
         <div class="hero-actions">
           <a href="${action}" class="button">${label} <span aria-hidden="true">↗</span></a>
-          <span class="hero-meta">${total} ta dars · 4 daraja</span>
+          <span class="hero-meta">${total} ta dars · ${courseLevels(courses[0]).length} daraja</span>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -76,17 +76,18 @@ function coursePage(course) {
     </details>`;
   }).join('');
   return `<a class="back" href="#courses">← Barcha kurslar</a>
-    <section class="page-heading ${course.id}"><span class="course-mark" aria-hidden="true">${course.mark}</span><p class="level">${course.level}</p>
+    <section class="page-heading ${course.id}"><span class="course-mark" aria-hidden="true">${course.mark}</span><p class="level">1–${courseLevels(course).length}-daraja</p>
     <h1>${course.name}</h1><p>${course.description}</p>
     <p>${plan.units.length} daraja · ${course.lessons.length} dars · ${count(course)} ta bajarildi</p>
     <a class="button" href="${next.url}">${next.label} <span aria-hidden="true">↗</span></a></section>
-    <div class="study-actions"><a class="button secondary" href="#vocabulary/${course.id}">Lug‘at</a><a class="button secondary" href="#test/${course.id}">Daraja testlari</a></div>
+    <div class="study-actions"><a class="button secondary" href="#vocabulary/${course.id}">Lug‘at</a><a class="button secondary" href="#test/${course.id}">Daraja testlari</a><a class="button secondary" href="#topics/${course.id}">Mavzuli mashqlar</a><a class="button secondary" href="#books/${course.id}">Kitoblar mundarijasi</a></div>
     <section class="lesson-list"><h2>Kurs mundarijasi</h2><p>Har bir test 100 ballik. Kamida 80 ball keyingi darajani ochadi. 80 ball — 1 ★, 85–99 ball — 2 ★, 100 ball — 3 ★.</p>${units}</section>
-    <section class="lesson-panel course-project"><h2>Yakuniy amaliyot</h2>
+    <section class="lesson-panel course-project"><h2>Oraliq amaliyot</h2>
       <p>${plan.project[0]}</p>
       <details><summary>Namuna javob</summary><pre><code id="project-example"></code></pre></details>
     </section>
-    <section class="lesson-panel course-project"><h2>Kitoblar va ochiq manbalar</h2>
+    ${finalChallenge(course)}
+    <section class="lesson-panel course-project"><h2>Qo‘shimcha manbalar</h2>
       <p>Qo‘shimcha o‘qish va qoidalarni tekshirish uchun.</p>
       <ul class="source-list">${[[...plan.source, 'Qoida va qo‘shimcha mashqlar.'], ...levelContent[course.id].sources].map(([name, url, purpose]) => `<li><a class="source-link" href="${url}" target="_blank" rel="noopener noreferrer">${name} ↗</a><p>${purpose}</p></li>`).join('')}</ul>
     </section>`;
@@ -144,7 +145,8 @@ function render() {
     recognition.abort();
   }
   studyAudio.pause();
-  const studyRoute = id === 'vocabulary' || id === 'test';
+  window.speechSynthesis?.cancel();
+  const studyRoute = ['vocabulary', 'test', 'topics', 'books'].includes(id);
   const course = courses.find(item => item.id === (studyRoute ? number : id)) || (id === 'vocabulary' ? courses[0] : undefined);
   const index = Number(number) - 1;
   const lesson = course && Number.isInteger(index) && course.lessons[index];
@@ -156,6 +158,10 @@ function render() {
   if (id === 'vocabulary') {
     app.innerHTML = vocabularyPage(course);
     wireVocabulary(course);
+  } else if (id === 'books' && course) {
+    app.innerHTML = booksPage(course);
+  } else if (id === 'topics' && course) {
+    app.innerHTML = topicsPage(course);
   } else if (id === 'test' && course) {
     const level = courseLevels(course)[Number(testNumber) - 1];
     app.innerHTML = testPage(course, level);

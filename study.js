@@ -34,13 +34,21 @@ function studyPanel(course, index) {
 const voiceLanguage = {english: 'en', russian: 'ru', python: 'uz'};
 const voiceTitle = {english: 'Inglizcha', russian: 'Ruscha', python: 'O‘zbekcha'};
 
+function audioSource(course, lesson, clip = 0) {
+  const key = course.id + '-' + (lesson + 1);
+  const cue = audioCues[key]?.[clip];
+  return 'audio/' + key + (cue ? '.mp3#t=' + cue.join(',') : (clip ? '-' + clip : '') + '.mp3');
+}
+
 function audioPanel(course, index) {
+  const language = audioCues[course.id + '-' + (index + 1)] ? 'uz' : voiceLanguage[course.id];
+  const languageTitle = language === 'uz' ? 'O‘zbekcha' : voiceTitle[course.id];
   return `
     <div class="lesson-audio">
       <h3>Ovozli tushuntirish</h3>
-      <p>${voiceTitle[course.id]} audio</p>
-      <audio controls preload="none" aria-label="${voiceTitle[course.id]} ovozli tushuntirish" src="audio/${course.id}-${index + 1}.mp3"></audio>
-      <details><summary>Audio matni</summary><p lang="${voiceLanguage[course.id]}">${practice[course.id][index].audio}</p></details>
+      <p>${languageTitle} audio</p>
+      <audio controls preload="none" aria-label="${languageTitle} ovozli tushuntirish" src="${audioSource(course, index)}"></audio>
+      <details><summary>Audio matni</summary><p lang="${language}">${practice[course.id][index].audio}</p></details>
     </div>`;
 }
 
@@ -82,36 +90,98 @@ function wireStudy(course, index) {
 }
 
 function vocabularyPage(course) {
+  const python = course.id === 'python';
+  const reference = {
+    english: ['Cambridge Dictionary', 'https://dictionary.cambridge.org/'],
+    russian: ['Викисловарь', 'https://ru.wiktionary.org/'],
+    python: ['Python Built-in Functions', 'https://docs.python.org/3/library/functions.html']
+  }[course.id];
   return `
     <a class="back" href="#${course.id}">← ${course.name}</a>
-    <section class="page-heading ${course.id}"><h1>Lug‘at</h1><p>${course.name} darslaridagi so‘zlar va atamalar.</p></section>
-    <div class="course-switch" aria-label="Lug‘at yo‘nalishi">${courses.map(item => `<a class="button secondary" href="#vocabulary/${item.id}" ${course === item ? 'aria-current="page"' : ''}>${item.name}</a>`).join('')}</div>
+    <section class="page-heading ${course.id}"><h1>${python ? 'Python atamalari va funksiyalari' : course.name + ' lug‘ati'}</h1>
+      <p>${python ? 'Sintaksis, metodlar va kutubxonalarni qo‘llash misollari.' : 'So‘zlar, iboralar, o‘zbekcha tarjimalar va talaffuz.'}</p></section>
+    <div class="course-switch" aria-label="Lug‘at yo‘nalishi">${courseSwitch('vocabulary', course)}</div>
     <section class="lesson-panel vocabulary">
-      <label for="word-search">So‘z yoki tarjimani qidiring</label>
-      <input id="word-search" type="search" autocomplete="off" placeholder="Masalan, salom">
+      <div class="vocabulary-filter">
+        <label for="word-search">So‘z, ma’no yoki funksiyani qidiring<input id="word-search" type="search" autocomplete="off" placeholder="${python ? 'Masalan, sorted' : 'Masalan, shahar'}"></label>
+        <label for="word-level">Daraja<select id="word-level"><option value="">Barcha darajalar</option>${courseLevels(course).map(level => `<option value="${level.index}">${levelTitle(level)}</option>`).join('')}</select></label>
+      </div>
       <p id="word-status" role="status"></p>
+      <p id="word-audio-status" role="status"></p>
       <ul id="word-list"></ul>
+      <button type="button" class="button secondary" id="more-words" hidden>Ko‘proq ko‘rsatish</button>
+      <p>Qo‘shimcha ma’lumot uchun <a class="source-link" href="${reference[1]}" target="_blank" rel="noopener noreferrer">${reference[0]} ↗</a></p>
     </section>`;
 }
 
 function wireVocabulary(course) {
   const search = app.querySelector('#word-search');
+  const levelFilter = app.querySelector('#word-level');
   const list = app.querySelector('#word-list');
-  const words = practice[course.id].flatMap(({words}, lesson) => words.map(([word, meaning], index) => ({word, meaning, lesson, index})));
+  const more = app.querySelector('#more-words');
+  const status = app.querySelector('#word-audio-status');
+  const words = practice[course.id].flatMap(({words}, lesson) => words.map(([word, meaning], index) => ({
+    word, meaning, lesson, index, level: levelOfLesson(course, lesson).index
+  }))).concat(extraGlossary(course)).sort((left, right) => left.level - right.level);
+  const normalize = value => value.trim().toLowerCase().replace(/[’‘ʼ]/gu, "'").replace(/ё/gu, 'е');
+  let limit = 32;
   function filter() {
-    const query = search.value.trim().toLowerCase().replace(/[’‘ʼ]/gu, "'");
-    const found = words.filter(({word, meaning}) => (word + ' ' + meaning).toLowerCase().replace(/[’‘ʼ]/gu, "'").includes(query));
-    list.innerHTML = found.map(({word, meaning, lesson, index}) => `<li><div><strong lang="${voiceLanguage[course.id]}">${word}</strong><span>${meaning}</span></div><a href="${lessonUrl(course, lesson)}">${lesson + 1}-dars</a><button type="button" class="button secondary" data-audio="${lesson + 1}-${index + 1}" aria-label="${word}: talaffuzni tinglash">Tinglash</button></li>`).join('');
-    app.querySelector('#word-status').textContent = found.length ? found.length + ' ta yozuv' : 'Bu qidiruv bo‘yicha so‘z topilmadi.';
+    const query = normalize(search.value);
+    const selected = levelFilter.value;
+    const found = words.map((word, i) => [word, i]).filter(([{word, meaning, category, example, level}]) =>
+      (selected === '' || Number(selected) === level) && normalize([word, meaning, category, example].join(' ')).includes(query));
+    list.innerHTML = found.slice(0, limit).map(([{word, meaning, lesson, category, example, level}, i]) =>
+      `<li><div><strong lang="${course.id === 'python' ? 'en' : voiceLanguage[course.id]}">${escapeText(word)}</strong>
+      <span>${escapeText(meaning)}</span><small>${level + 1}-daraja${category ? ' · ' + escapeText(category) : ''}</small>
+      ${example ? `<code>${escapeText(example)}</code>` : ''}</div>
+      ${Number.isInteger(lesson) ? `<a href="${lessonUrl(course, lesson)}">${lesson + 1}-dars</a>` : ''}
+      <button type="button" class="button secondary" data-audio="${i}" aria-label="${escapeText(word)}: talaffuzni tinglash">Tinglash</button></li>`).join('');
+    app.querySelector('#word-status').textContent = found.length ? `${found.length} ta yozuv · ${Math.min(limit, found.length)} tasi ko‘rinyapti` : 'Bu qidiruv bo‘yicha so‘z topilmadi.';
+    more.hidden = found.length <= limit;
   }
-  search.addEventListener('input', filter);
+  function resetFilter() {
+    limit = 32;
+    status.textContent = '';
+    filter();
+  }
+  search.addEventListener('input', resetFilter);
+  levelFilter.addEventListener('change', resetFilter);
+  more.addEventListener('click', () => {
+    limit += 32;
+    filter();
+    if (more.hidden) list.lastElementChild?.querySelector('button').focus();
+  });
   list.addEventListener('click', event => {
     const button = event.target.closest('[data-audio]');
     if (!button) return;
-    const source = 'audio/' + course.id + '-' + button.dataset.audio + '.mp3';
-    studyAudio.src = source;
+    const item = words[Number(button.dataset.audio)];
+    status.textContent = '';
+    studyAudio.pause();
+    window.speechSynthesis?.cancel();
+    if (item.expanded) {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+        status.textContent = 'Bu brauzerda ovozli talaffuz mavjud emas.';
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(item.word);
+      utterance.lang = course.id === 'russian' ? 'ru-RU' : 'en-US';
+      utterance.rate = 0.85;
+      const voices = speechSynthesis.getVoices();
+      const voice = voices.find(voice => voice.lang.toLowerCase().startsWith(utterance.lang.slice(0, 2)));
+      if (voices.length && !voice) {
+        status.textContent = 'Bu tilda talaffuz qilish uchun brauzerda ovoz topilmadi.';
+        return;
+      }
+      if (voice) utterance.voice = voice;
+      utterance.onerror = event => {
+        if (!['interrupted', 'canceled'].includes(event.error)) status.textContent = 'Ovoz ijro etilmadi. Brauzer ovoz sozlamalarini tekshiring.';
+      };
+      speechSynthesis.speak(utterance);
+      return;
+    }
+    studyAudio.src = audioSource(course, item.lesson, item.index + 1);
     studyAudio.play().catch(error => {
-      if (error.name !== 'AbortError') app.querySelector('#word-status').textContent = 'Audio yuklanmadi. Qayta urinib ko‘ring.';
+      if (error.name !== 'AbortError') status.textContent = 'Audio yuklanmadi. Qayta urinib ko‘ring.';
     });
   });
   filter();
