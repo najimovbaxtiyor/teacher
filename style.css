@@ -162,3 +162,12 @@ details p { margin-bottom: 0; }
 .source-link { color: var(--green); font-weight: 700; text-decoration: underline; }
 .lesson-unit { color: var(--muted); font-size: .9rem; margin: 0 0 8px; }
 .lesson-note { border-inline-start: 3px solid #83a27c; padding-inline-start: 12px; }
+[hidden] { display: none !important; }
+.lesson-list .locked-lesson { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 14px; padding: 15px 14px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.level-test { margin-bottom: 14px !important; }
+.test-index { display: grid; gap: 8px; justify-items: start; }
+.source-list { padding-left: 20px; }
+.source-list li p { margin: 3px 0 10px; }
+.speech-panel blockquote { margin: 12px 0; padding: 12px; background: #e9eee5; border-radius: 8px; font-weight: 700; }
+.speech-panel textarea { font: inherit; display: block; width: 100%; border: 1px solid #8b978b; border-radius: 8px; padding: 10px; resize: vertical; margin-top: 6px; }
+#test-next { margin-top: 12px; }

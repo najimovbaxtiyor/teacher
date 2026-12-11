@@ -12,7 +12,6 @@ const count = course => course.lessons.filter((_, index) => completed.has(lesson
 const total = courses.reduce((sum, course) => sum + course.lessons.length, 0);
 const done = () => courses.reduce((sum, course) => sum + count(course), 0);
 const lessonUrl = (course, index) => '#' + lessonKey(course, index);
-const firstOpen = course => course.lessons.findIndex((_, index) => !completed.has(lessonKey(course, index)));
 
 function courseCards() {
   return courses.map(course => `
@@ -26,9 +25,12 @@ function courseCards() {
 }
 
 function home() {
-  const next = courses.find(course => firstOpen(course) >= 0);
-  const action = done() && next ? lessonUrl(next, firstOpen(next)) : next ? '#courses' : '#progress';
-  const label = done() && next ? 'O‘qishni davom ettirish' : next ? 'Kurslarni tanlash' : 'Natijalarni ko‘rish';
+  const next = courses.find(course => {
+    const started = count(course) || bestScore(course, 0);
+    return started && nextActivity(course).url !== '#' + course.id;
+  });
+  const action = next ? nextActivity(next).url : '#courses';
+  const label = next ? 'O‘qishni davom ettirish' : 'Kurslarni tanlash';
   return `
     <section class="hero">
       <div class="hero-copy">
@@ -37,7 +39,7 @@ function home() {
         <p class="intro">Ingliz tili, rus tili va Python’ni o‘zbekcha tushuntirishlar, misollar va mashqlar bilan o‘rganing.</p>
         <div class="hero-actions">
           <a href="${action}" class="button">${label} <span aria-hidden="true">↗</span></a>
-          <span class="hero-meta">${total} ta boshlang‘ich dars</span>
+          <span class="hero-meta">${total} ta dars · 4 daraja</span>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -55,36 +57,38 @@ function home() {
 }
 
 function coursePage(course) {
-  const next = firstOpen(course);
+  const next = nextActivity(course);
   const plan = curriculum[course.id];
-  let start = 0;
-  const units = plan.units.map(([title, end, goal], unit) => {
+  const units = courseLevels(course).map(level => {
+    const {start, end, goal, index} = level;
+    const available = levelAvailable(course, index);
+    const best = bestScore(course, index);
     const lessons = course.lessons.slice(start, end).map((lesson, offset) => {
-      const index = start + offset;
-      return `<li><a href="${lessonUrl(course, index)}"><span>${String(index + 1).padStart(2, '0')}</span><strong>${lesson.title}</strong><span>${completed.has(lessonKey(course, index)) ? '✓ Bajarildi' : '→'}</span></a></li>`;
+      const lessonIndex = start + offset;
+      const label = `<span>${String(lessonIndex + 1).padStart(2, '0')}</span><strong>${lesson.title}</strong><span>${completed.has(lessonKey(course, lessonIndex)) ? '✓ Bajarildi' : available ? '→' : 'Yopiq'}</span>`;
+      return `<li>${available ? `<a href="${lessonUrl(course, lessonIndex)}">${label}</a>` : `<div class="locked-lesson">${label}</div>`}</li>`;
     }).join('');
     const progress = course.lessons.slice(start, end).filter((_, offset) => completed.has(lessonKey(course, start + offset))).length;
-    const size = end - start;
-    start = end;
-    return `<details class="unit" ${unit === 0 || (next >= end - size && next < end) ? 'open' : ''}>
-      <summary><strong>${title}</strong><span>${progress} / ${size} dars</span></summary>
+    return `<details class="unit" ${available ? 'open' : ''}>
+      <summary><strong>${levelTitle(level)}</strong><span>${available ? `${progress} / ${end - start} dars · ${best} ball · ${stars(best)} ★` : 'Yopiq'}</span></summary>
       <p>${goal}</p><ol>${lessons}</ol>
+      ${available ? `<a class="button secondary level-test" href="${levelUrl(course, index)}">Daraja testi →</a>` : `<p class="level-test">Avval oldingi daraja testidan ${requiredScore} ball oling.</p>`}
     </details>`;
   }).join('');
   return `<a class="back" href="#courses">← Barcha kurslar</a>
     <section class="page-heading ${course.id}"><span class="course-mark" aria-hidden="true">${course.mark}</span><p class="level">${course.level}</p>
     <h1>${course.name}</h1><p>${course.description}</p>
-    <p>${plan.units.length} modul · ${course.lessons.length} dars · ${count(course)} ta bajarildi</p>
-    <a class="button" href="${lessonUrl(course, Math.max(0, next))}">${next < 0 ? 'Qayta ko‘rish' : count(course) ? 'Davom ettirish' : 'Birinchi darsni boshlash'} <span aria-hidden="true">↗</span></a></section>
-    <div class="study-actions"><a class="button secondary" href="#vocabulary/${course.id}">Lug‘at</a><a class="button secondary" href="#test/${course.id}">Yakuniy test</a></div>
-    <section class="lesson-list"><h2>Kurs mundarijasi</h2>${units}</section>
+    <p>${plan.units.length} daraja · ${course.lessons.length} dars · ${count(course)} ta bajarildi</p>
+    <a class="button" href="${next.url}">${next.label} <span aria-hidden="true">↗</span></a></section>
+    <div class="study-actions"><a class="button secondary" href="#vocabulary/${course.id}">Lug‘at</a><a class="button secondary" href="#test/${course.id}">Daraja testlari</a></div>
+    <section class="lesson-list"><h2>Kurs mundarijasi</h2><p>Har bir test 100 ballik. Kamida 80 ball keyingi darajani ochadi. 80 ball — 1 ★, 85–99 ball — 2 ★, 100 ball — 3 ★.</p>${units}</section>
     <section class="lesson-panel course-project"><h2>Yakuniy amaliyot</h2>
       <p>${plan.project[0]}</p>
       <details><summary>Namuna javob</summary><pre><code id="project-example"></code></pre></details>
     </section>
-    <section class="lesson-panel course-project"><h2>Manba</h2>
+    <section class="lesson-panel course-project"><h2>Kitoblar va ochiq manbalar</h2>
       <p>Qo‘shimcha o‘qish va qoidalarni tekshirish uchun.</p>
-      <a class="source-link" href="${plan.source[1]}" target="_blank" rel="noopener noreferrer">${plan.source[0]} ↗</a>
+      <ul class="source-list">${[[...plan.source, 'Qoida va qo‘shimcha mashqlar.'], ...levelContent[course.id].sources].map(([name, url, purpose]) => `<li><a class="source-link" href="${url}" target="_blank" rel="noopener noreferrer">${name} ↗</a><p>${purpose}</p></li>`).join('')}</ul>
     </section>`;
 }
 
@@ -92,15 +96,16 @@ function lessonPage(course, index) {
   const lesson = course.lessons[index];
   const key = lessonKey(course, index);
   const plan = curriculum[course.id];
-  const unit = plan.units.find(([, end]) => index < end);
+  const unit = levelOfLesson(course, index);
   const note = plan.notes[index];
   return `<article class="lesson">
     <a class="back" href="#${course.id}">← ${course.name} darslari</a>
     <p class="level">${course.name} · ${index + 1} / ${course.lessons.length}-dars</p>
     <h1>${lesson.title}</h1>
-    <section class="lesson-panel"><p class="lesson-unit">${unit[0]}</p><h2>Tushuntirish</h2><p>${lesson.explanation}</p>${note ? `<p class="lesson-note">${note}</p>` : ''}
+    <section class="lesson-panel"><p class="lesson-unit">${levelTitle(unit)}</p><h2>Tushuntirish</h2><p>${lesson.explanation}</p>${note ? `<p class="lesson-note">${note}</p>` : ''}
     <h2>Misol</h2><pre><code id="example"></code></pre>${audioPanel(course, index)}</section>
     ${studyPanel(course, index)}
+    ${index === unit.end - 1 ? speechPanel(course, unit) : ''}
     <form class="lesson-panel quiz" id="quiz">
       <h2>Dars testi</h2>
       <fieldset><legend>${lesson.question}</legend>
@@ -111,7 +116,7 @@ function lessonPage(course, index) {
     </form>
     <div class="lesson-navigation">
       ${index > 0 ? `<a href="${lessonUrl(course, index - 1)}">← Oldingi dars</a>` : '<span></span>'}
-      <a href="${index + 1 < course.lessons.length ? lessonUrl(course, index + 1) : '#progress'}">${index + 1 < course.lessons.length ? 'Keyingi dars' : 'Natijalar'} →</a>
+      <a href="${index + 1 < unit.end ? lessonUrl(course, index + 1) : levelUrl(course, unit.index)}">${index + 1 < unit.end ? 'Keyingi dars' : 'Daraja testi'} →</a>
     </div></article>`;
 }
 
@@ -119,19 +124,25 @@ function progressPage() {
   return `<a class="back" href="#home">← Bosh sahifa</a>
     <section class="page-heading"><h1>Natijalarim</h1><p>${total} darsdan ${done()} tasi bajarildi.</p></section>
     <div class="progress-grid">${courses.map(course => {
-      const next = firstOpen(course);
+      const next = nextActivity(course);
+      const results = courseLevels(course).map(level => bestScore(course, level.index));
       return `<section class="course-card ${course.id}">
         <span class="course-mark" aria-hidden="true">${course.mark}</span><h2>${course.name}</h2>
-        <p>${count(course)} / ${course.lessons.length} dars</p>
+        <p>${count(course)} / ${course.lessons.length} dars<br>${results.reduce((sum, score) => sum + score, 0)} / ${results.length * 100} ball · ${results.reduce((sum, score) => sum + stars(score), 0)} ★</p>
         <progress aria-label="${course.name} bo‘yicha bajarilgan darslar" value="${count(course)}" max="${course.lessons.length}"></progress>
-        <a href="${next < 0 ? '#' + course.id : lessonUrl(course, next)}">${next < 0 ? 'Darslarni ko‘rish' : count(course) ? 'Davom ettirish' : 'Boshlash'} →</a>
+        <a href="${next.url}">${next.label} →</a>
       </section>`;
     }).join('')}</div>`;
 }
 
 function render() {
   const route = location.hash.slice(1) || 'home';
-  const [id, number] = route.split('/');
+  const [id, number, testNumber] = route.split('/');
+  if (activeRecognition) {
+    const recognition = activeRecognition;
+    activeRecognition = null;
+    recognition.abort();
+  }
   studyAudio.pause();
   const studyRoute = id === 'vocabulary' || id === 'test';
   const course = courses.find(item => item.id === (studyRoute ? number : id)) || (id === 'vocabulary' ? courses[0] : undefined);
@@ -146,12 +157,20 @@ function render() {
     app.innerHTML = vocabularyPage(course);
     wireVocabulary(course);
   } else if (id === 'test' && course) {
-    app.innerHTML = testPage(course);
-    wireCourseTest(course);
+    const level = courseLevels(course)[Number(testNumber) - 1];
+    app.innerHTML = testPage(course, level);
+    if (level) wireCourseTest(course, level);
   } else if (lesson) {
+    const level = levelOfLesson(course, index);
+    if (!levelAvailable(course, level.index)) {
+      app.innerHTML = lockedPage(course, level);
+      document.title = 'Daraja yopiq — Teacher';
+      return;
+    }
     app.innerHTML = lessonPage(course, index);
     app.querySelector('#example').textContent = lesson.example;
     wireStudy(course, index);
+    if (app.querySelector('.speech-panel')) wireSpeech(course, level);
     app.querySelector('#quiz').addEventListener('submit', event => {
       event.preventDefault();
       const correct = Number(new FormData(event.currentTarget).get('answer')) === lesson.answer;
