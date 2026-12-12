@@ -83,6 +83,7 @@ function wireStudy(course, index) {
     event.preventDefault();
     const actual = app.querySelector('#written-answer').value;
     const correct = normalize(actual) === normalize(material.task[1]);
+    observeLesson(course, index, correct);
     const feedback = app.querySelector('#written-feedback');
     feedback.dataset.result = correct ? 'correct' : 'incorrect';
     feedback.textContent = correct ? '✓ To‘g‘ri!' : 'Yana urinib ko‘ring yoki javobni ochib solishtiring.';

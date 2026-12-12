@@ -184,3 +184,12 @@ details p { margin-bottom: 0; }
 @media (max-width: 640px) {
   .book-list, .topic-grid, .vocabulary-filter { grid-template-columns: minmax(0, 1fr); }
 }
+.header-row nav { flex-wrap: wrap; justify-content: flex-end; }
+.daily-panel { margin-top: 18px; }
+.daily-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.daily-stats div { padding: 10px; border-radius: 8px; background: #e9eee5; min-width: 0; }
+.daily-stats dt { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.daily-stats dd { margin: 4px 0 0; font-weight: 700; font-size: 1.3rem; }
+#daily-answer { display: block; width: min(100%, 480px); border: 1px solid #8b978b; border-radius: 8px; padding: 10px; }
+#daily-question label[for=daily-answer] { border: 0; padding-left: 0; }
+#daily-question audio { margin-bottom: 10px; }
