@@ -81,7 +81,7 @@ function coursePage(course) {
     <h1>${course.name}</h1><p>${course.description}</p>
     <p>${plan.units.length} daraja · ${course.lessons.length} dars · ${count(course)} ta bajarildi</p>
     <a class="button" href="${next.url}">${next.label} <span aria-hidden="true">↗</span></a></section>
-    <div class="study-actions"><a class="button secondary" href="#daily/${course.id}">Bugungi mashq</a><a class="button secondary" href="#vocabulary/${course.id}">Lug‘at</a><a class="button secondary" href="#test/${course.id}">Daraja testlari</a><a class="button secondary" href="#topics/${course.id}">Mavzuli mashqlar</a><a class="button secondary" href="#books/${course.id}">Kitoblar mundarijasi</a></div>
+    <div class="study-actions"><a class="button secondary" href="#daily/${course.id}">Bugungi mashq</a><a class="button secondary" href="#vocabulary/${course.id}">Lug‘at</a><a class="button secondary" href="#test/${course.id}">Daraja testlari</a><a class="button secondary" href="#topics/${course.id}">Mavzuli mashqlar</a><a class="button secondary" href="#books/${course.id}">Kitoblar</a><a class="button secondary" href="#platforms/${course.id}">Platformalar</a></div>
     <section class="lesson-list"><h2>Kurs mundarijasi</h2><p>Har bir test 100 ballik. Kamida 80 ball keyingi darajani ochadi. 80 ball — 1 ★, 85–99 ball — 2 ★, 100 ball — 3 ★.</p>${units}</section>
     <section class="lesson-panel course-project"><h2>Oraliq amaliyot</h2>
       <p>${plan.project[0]}</p>
@@ -147,7 +147,7 @@ function render() {
   }
   studyAudio.pause();
   window.speechSynthesis?.cancel();
-  const studyRoute = ['vocabulary', 'test', 'topics', 'books', 'daily'].includes(id);
+  const studyRoute = ['vocabulary', 'test', 'topics', 'books', 'platforms', 'daily'].includes(id);
   const course = courses.find(item => item.id === (studyRoute ? number : id)) || (id === 'vocabulary' || id === 'daily' ? courses[0] : undefined);
   const index = Number(number) - 1;
   const lesson = course && Number.isInteger(index) && course.lessons[index];
@@ -162,8 +162,12 @@ function render() {
   } else if (id === 'vocabulary') {
     app.innerHTML = vocabularyPage(course);
     wireVocabulary(course);
-  } else if (id === 'books' && course) {
-    app.innerHTML = booksPage(course);
+  } else if ((id === 'books' || id === 'platforms') && course) {
+    app.innerHTML = resourcesPage(course, id);
+    wireResources(course, id);
+  } else if (id === 'plan') {
+    app.innerHTML = planPage();
+    wirePlan();
   } else if (id === 'topics' && course) {
     app.innerHTML = topicsPage(course);
   } else if (id === 'test' && course) {
@@ -208,7 +212,7 @@ function render() {
   } else {
     app.innerHTML = home();
   }
-  document.title = (id === 'daily' ? 'Bugungi mashq' : id === 'vocabulary' ? 'Lug‘at' : id === 'test' && course ? course.name + ' testi' : lesson?.title || course?.name || (route === 'progress' ? 'Natijalar' : route === 'courses' ? 'Kurslar' : 'O‘quv maydoni')) + ' — Teacher';
+  document.title = (id === 'plan' ? planTitle : id === 'books' ? 'Kitoblar' : id === 'platforms' ? 'Platformalar' : id === 'daily' ? 'Bugungi mashq' : id === 'vocabulary' ? 'Lug‘at' : id === 'test' && course ? course.name + ' testi' : lesson?.title || course?.name || (route === 'progress' ? 'Natijalar' : route === 'courses' ? 'Kurslar' : 'O‘quv maydoni')) + ' — Teacher';
 }
 
 window.addEventListener('hashchange', () => {

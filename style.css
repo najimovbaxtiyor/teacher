@@ -193,3 +193,11 @@ details p { margin-bottom: 0; }
 #daily-answer { display: block; width: min(100%, 480px); border: 1px solid #8b978b; border-radius: 8px; padding: 10px; }
 #daily-question label[for=daily-answer] { border: 0; padding-left: 0; }
 #daily-question audio { margin-bottom: 10px; }
+.resource-chooser { margin-top: 18px; }
+.resource-chooser select { display: block; margin: 8px 0; max-width: 100%; font: inherit; padding: 8px; border: 1px solid #8b978b; border-radius: 8px; color: var(--ink); background: white; }
+.resource-chooser ul { padding-left: 22px; line-height: 1.8; }
+.study-actions [aria-current="page"] { outline: 2px solid #527158; outline-offset: -2px; }
+.plan-activity { border-top: 1px solid var(--line); padding: 10px 0; }
+.plan-activity label { display: flex; align-items: center; gap: 8px; }
+.plan-activity p { margin: 5px 0 0 25px; }
+#plan-progress { margin: 0; }

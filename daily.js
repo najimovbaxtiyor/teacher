@@ -84,7 +84,7 @@ function dailyOverview(course) {
 
 function dailyPage(course) {
   return `<article class="lesson"><a class="back" href="#${course.id}">← ${course.name}</a>
-    <h1>Bugungi mashq</h1><div id="daily-body">${dailyOverview(course)}</div></article>`;
+    <h1>Bugungi mashq</h1><div class="study-actions"><a class="button secondary" href="#plan">Kunlik o‘quv rejasi →</a><a class="button secondary" href="#platforms/${course.id}">Mashq platformalari →</a></div><div id="daily-body">${dailyOverview(course)}</div></article>`;
 }
 
 const reviewKinds = course => course.id === 'python' ? ['write', 'choice'] : ['write', 'choice', 'listen'];

@@ -29,14 +29,10 @@ assert passing_names("name,score\\n") == []`,
     ['Qiymatni SQL ga parametr sifatida yuboring.', '59 va 60, bo‘sh jadval, hamda yaroqsiz ballni sinang.', 'O‘qish, tekshirish va hisobotni mustaqil tushuntira oling.']]
 };
 
-function booksPage(course) {
-  return `<a class="back" href="#${course.id}">← ${course.name} mundarijasi</a>
-    <section class="page-heading ${course.id}"><h1>Kitoblar mundarijasi</h1>
-      <p>Besh darslikning mavzu bloklari va ularning Teacher darajalariga qanday qo‘shilgani. Kitobning bo‘limlarini asl manbadan ochib ko‘rishingiz mumkin.</p></section>
-    <div class="course-switch" aria-label="Kitoblar yo‘nalishi">${courseSwitch('books', course)}</div>
-    <div class="book-list">${bookGuides[course.id].map(([title, author, url, span, sections, contribution]) =>
-      `<section class="lesson-panel book-guide"><p class="level">${span}-darajalar bilan bog‘liq</p><h2>${title}</h2><p>${author}</p>
-        <h3>Mavzu bloklari</h3><ol>${sections.map(section => `<li>${section}</li>`).join('')}</ol>
+function bookOutline(course) {
+  return `<div class="book-list">${bookGuides[course.id].map(([title, author, url, span, sections, contribution]) =>
+      `<section class="lesson-panel book-guide"><p class="level">${span}-darajalar bilan bog‘liq</p><h3>${title}</h3><p>${author}</p>
+        <ol>${sections.map(section => `<li>${section}</li>`).join('')}</ol>
         <p>${contribution}</p><a class="source-link" href="${url}" target="_blank" rel="noopener noreferrer">Kitob yoki asl mundarija ↗</a></section>`).join('')}</div>`;
 }
 
