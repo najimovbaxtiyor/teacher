@@ -201,3 +201,31 @@ details p { margin-bottom: 0; }
 .plan-activity label { display: flex; align-items: center; gap: 8px; }
 .plan-activity p { margin: 5px 0 0 25px; }
 #plan-progress { margin: 0; }
+.journey-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 18px; margin-top: 24px; }
+.journey-heading p { margin-bottom: 0; }
+.journey-stats { display: flex; flex-wrap: wrap; margin: 0; gap: 8px; }
+.journey-stats div { background: #fffefa; padding: 9px 13px; border-radius: 9px; }
+.journey-stats dt { color: var(--muted); font-size: .85rem; }
+.journey-stats dd { font-size: 1.3rem; font-weight: 700; margin: 4px 0 0; }
+.journey-levels { max-width: 780px; margin-top: 22px; }
+.journey-unit ol { list-style: none; padding: 12px 0 0; }
+.journey-unit li { margin-bottom: 8px; }
+.journey-unit li a, .journey-locked { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 10px; }
+.journey-unit li a { border: 1px solid var(--line); }
+.journey-unit li a:hover, .journey-unit li a.journey-current { background: #e9eee5; border-color: #95aa8e; }
+.journey-unit li small { color: var(--muted); margin-inline-start: auto; text-align: right; }
+.journey-node { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--green); color: white; font-weight: 700; }
+.journey-locked { color: var(--muted); }
+.journey-locked .journey-node { background: #e4e5de; color: var(--muted); }
+.journey-mission h1 { margin-bottom: 16px; }
+.journey-progress-label { margin: 0 0 5px; color: var(--muted); }
+.journey-order { min-height: 52px; border: 1px dashed #a2ad9a; border-radius: 8px; padding: 6px; margin: 8px 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+.journey-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.journey-pairs > div { display: grid; gap: 6px; align-content: start; }
+.journey-chip { justify-content: flex-start; max-width: 100%; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+.journey-chip[aria-pressed=true] { outline: 2px solid var(--green); outline-offset: -2px; }
+.journey-hint { font-size: .86rem; color: var(--muted); }
+.journey-answer-label { padding-left: 0 !important; border: none !important; }
+#journey-answer { width: min(100%, 480px); padding: 10px; border: 1px solid #8b978b; border-radius: 8px; }
+#journey-feedback { white-space: pre-wrap; margin: 10px 0; }
+.journey-reward { font-size: 1.4rem; font-weight: 700; color: var(--green); }

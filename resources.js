@@ -29,7 +29,7 @@ const readingLists = {
 
 const practiceSites = {
   english: [
-    ['Duolingo','https://www.duolingo.com/',1,5,'Qisqa mashq','Gap tanlash va tarjimani 10–15 daqiqa takrorlash.'],
+    ['Teacher mashg‘ulotlari','#journey/english',1,8,'Interaktiv mashq','Juftlash, tinglab yozish va gap yig‘ish.'],
     ['British Council LearnEnglish','https://learnenglish.britishcouncil.org/',1,8,'Grammatika va tinglash','Darajangizga mos bitta audio va savollarini ishlang.'],
     ['BBC Learning English','https://www.bbc.co.uk/learningenglish',3,8,'Tinglash','Qisqa lavhani tinglab, uchta iborani yozing.'],
     ['Wordwall','https://wordwall.net/',1,6,'Moslashtirish','Qoidaga mos juftlash yoki so‘z tartibi mashqini tanlang.'],
@@ -45,7 +45,7 @@ const practiceSites = {
     ['Russian for Everyone','https://www.russianforeveryone.com/',1,6,'Grammatika va audio','Kelishik yoki tuslanishga mos mashqni yeching.'],
     ['RussianForFree','https://www.russianforfree.com/',1,8,'Dialog va grammatika','Dialogni tinglang, yangi shakl bilan gap tuzing.'],
     ['Learn Russian · RT','https://learnrussian.rt.com/',1,6,'Audio va o‘qish','Tanishuv yoki kundalik mavzudagi matndan asosiy fikrni toping.'],
-    ['Duolingo','https://www.duolingo.com/',1,5,'Qisqa mashq','Kirilldagi so‘zlar va sodda gaplarni takrorlang.'],
+    ['Teacher mashg‘ulotlari','#journey/russian',1,8,'Interaktiv mashq','Kirilldagi so‘zlarni juftlang, tinglang yoki gapni yig‘ing.'],
     ['Memrise','https://www.memrise.com/',1,7,'Lug‘at','Besh iborani ovoz chiqarib ayting va yoddan tekshiring.'],
     ['Busuu','https://www.busuu.com/',1,8,'Suhbat','Suhbatga mos javob bering va fe’l shaklini tekshiring.'],
     ['MasterRussian','https://masterrussian.com/',2,8,'Ma’lumotnoma','Ot, fe’l yoki kelishik shaklini jadvaldan solishtiring.'],
@@ -105,7 +105,7 @@ const stagePaths = {
 };
 
 function externalLink(url, label, className = 'source-link') {
-  return `<a class="${className}" href="${escapeText(url)}" target="_blank" rel="noopener noreferrer">${escapeText(label)} ↗</a>`;
+  return `<a class="${className}" href="${escapeText(url)}"${url.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"'}>${escapeText(label)} ${url.startsWith('#') ? '→' : '↗'}</a>`;
 }
 
 function resourceTabs(course, route) {
@@ -177,12 +177,12 @@ function wireResources(course, route) {
 }
 
 const planActivities = [
-  ['en-duo','Ingliz tili',15,'Duolingo','https://www.duolingo.com/'],
-  ['en-bc','Ingliz tili',25,'British Council','https://learnenglish.britishcouncil.org/'],
-  ['ru-free','Rus tili',20,'RussianForFree','https://www.russianforfree.com/'],
-  ['ru-duo','Rus tili',20,'Duolingo','https://www.duolingo.com/'],
-  ['py-stepik','Python',30,'Stepik','https://stepik.org/course/58852/promo'],
-  ['py-game','Python',30,'CodeCombat','https://codecombat.com/','Codédex','https://www.codedex.io/python']
+  ['en-duo','Ingliz tili',15,'O‘rganish yo‘li','#journey/english'],
+  ['en-bc','Ingliz tili',25,'Bugungi takrorlash','#daily/english'],
+  ['ru-free','Rus tili',20,'Bugungi takrorlash','#daily/russian'],
+  ['ru-duo','Rus tili',20,'O‘rganish yo‘li','#journey/russian'],
+  ['py-stepik','Python',30,'O‘rganish yo‘li','#journey/python'],
+  ['py-game','Python',30,'Mavzuli topshiriqlar','#topics/python']
 ];
 
 const planTotal = planActivities.reduce((total, [, ,minutes]) => total + minutes, 0);
@@ -196,12 +196,12 @@ function planStorageKey() {
 function planPage() {
   return `<article class="lesson"><a class="back" href="#daily">← Bugungi mashq</a><h1>${planTitle}</h1>
     <section class="lesson-panel">
-      <h2>Bugun · ${planTotal} daqiqa</h2><p>Mashg‘ulotni bajarganingizdan keyin bandni belgilang. So‘nggi band uchun ikki platformadan birini tanlang.</p>
+      <h2>Bugun · ${planTotal} daqiqa</h2><p>Mashg‘ulotni bajarganingizdan keyin bandni belgilang.</p>
       <progress id="plan-progress" max="${planTotal}" value="0" aria-label="Bajarilgan daqiqalar"></progress>
       <p id="plan-minutes" role="status"></p>
-      <div id="plan-activities">${planActivities.map(([id,course,minutes,name,url,alternative,alternativeUrl]) =>
+      <div id="plan-activities">${planActivities.map(([id,course,minutes,name,url]) =>
         `<div class="plan-activity"><label><input type="checkbox" data-plan-id="${id}" aria-label="${escapeText(course + ' · ' + name + ' · ' + minutes + ' daqiqa')}"> <strong>${escapeText(course)} · ${minutes} daqiqa</strong></label>
-        <p>${externalLink(url,name)}${alternative ? ` yoki ${externalLink(alternativeUrl,alternative)}` : ''}</p></div>`).join('')}</div>
+        <p>${externalLink(url,name)}</p></div>`).join('')}</div>
       <div class="study-actions"><button type="button" id="plan-reset" class="button secondary">Bugungi belgilarni tozalash</button><a href="#daily" class="button">Teacher mashqlariga o‘tish →</a></div>
       <p id="plan-storage-status" role="status"></p>
     </section></article>`;

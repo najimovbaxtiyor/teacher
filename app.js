@@ -13,6 +13,18 @@ const total = courses.reduce((sum, course) => sum + course.lessons.length, 0);
 const done = () => courses.reduce((sum, course) => sum + count(course), 0);
 const lessonUrl = (course, index) => '#' + lessonKey(course, index);
 
+function completeLesson(course, index) {
+  completed.add(lessonKey(course, index));
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (Array.isArray(saved)) saved.forEach(key => completed.add(key));
+    localStorage.setItem(storageKey, JSON.stringify([...completed]));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function courseCards() {
   return courses.map(course => `
     <a class="course-card ${course.id}" href="#${course.id}">
@@ -38,7 +50,8 @@ function home() {
         <h1>Uch yo‘nalish.<br><em>Bir o‘quv maydoni.</em></h1>
         <p class="intro">Ingliz tili, rus tili va Python’ni o‘zbekcha tushuntirishlar, misollar va mashqlar bilan o‘rganing.</p>
         <div class="hero-actions">
-          <a href="${action}" class="button">${label} <span aria-hidden="true">↗</span></a>
+          <a href="#journey${next ? '/' + next.id : ''}" class="button">O‘rganish yo‘lini boshlash →</a>
+          <a href="${action}" class="button secondary">${label} <span aria-hidden="true">↗</span></a>
           <a class="button secondary" href="#daily">Bugungi mashq →</a>
           <span class="hero-meta">${total} ta dars · ${courseLevels(courses[0]).length} daraja</span>
         </div>
@@ -81,7 +94,7 @@ function coursePage(course) {
     <h1>${course.name}</h1><p>${course.description}</p>
     <p>${plan.units.length} daraja · ${course.lessons.length} dars · ${count(course)} ta bajarildi</p>
     <a class="button" href="${next.url}">${next.label} <span aria-hidden="true">↗</span></a></section>
-    <div class="study-actions"><a class="button secondary" href="#daily/${course.id}">Bugungi mashq</a><a class="button secondary" href="#vocabulary/${course.id}">Lug‘at</a><a class="button secondary" href="#test/${course.id}">Daraja testlari</a><a class="button secondary" href="#topics/${course.id}">Mavzuli mashqlar</a><a class="button secondary" href="#books/${course.id}">Kitoblar</a><a class="button secondary" href="#platforms/${course.id}">Platformalar</a></div>
+    <div class="study-actions"><a class="button" href="#journey/${course.id}">O‘rganish yo‘li →</a><a class="button secondary" href="#daily/${course.id}">Bugungi mashq</a><a class="button secondary" href="#vocabulary/${course.id}">Lug‘at</a><a class="button secondary" href="#test/${course.id}">Daraja testlari</a><a class="button secondary" href="#topics/${course.id}">Mavzuli mashqlar</a><a class="button secondary" href="#books/${course.id}">Kitoblar</a><a class="button secondary" href="#platforms/${course.id}">Platformalar</a></div>
     <section class="lesson-list"><h2>Kurs mundarijasi</h2><p>Har bir test 100 ballik. Kamida 80 ball keyingi darajani ochadi. 80 ball — 1 ★, 85–99 ball — 2 ★, 100 ball — 3 ★.</p>${units}</section>
     <section class="lesson-panel course-project"><h2>Oraliq amaliyot</h2>
       <p>${plan.project[0]}</p>
@@ -147,16 +160,21 @@ function render() {
   }
   studyAudio.pause();
   window.speechSynthesis?.cancel();
-  const studyRoute = ['vocabulary', 'test', 'topics', 'books', 'platforms', 'daily'].includes(id);
-  const course = courses.find(item => item.id === (studyRoute ? number : id)) || (id === 'vocabulary' || id === 'daily' ? courses[0] : undefined);
+  const studyRoute = ['vocabulary', 'test', 'topics', 'books', 'platforms', 'daily', 'journey'].includes(id);
+  const course = courses.find(item => item.id === (studyRoute ? number : id)) || (['vocabulary', 'daily', 'journey'].includes(id) ? courses[0] : undefined);
   const index = Number(number) - 1;
   const lesson = course && Number.isInteger(index) && course.lessons[index];
   for (const link of document.querySelectorAll('[data-nav]')) {
-    const active = link.dataset.nav === (['vocabulary', 'daily'].includes(id) ? id : course ? 'courses' : route);
+    const active = link.dataset.nav === (['vocabulary', 'daily', 'journey'].includes(id) ? id : course ? 'courses' : route);
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (id === 'daily') {
+  if (id === 'journey') {
+    const missionIndex = Number(testNumber) - 1;
+    const mission = course.lessons[missionIndex];
+    app.innerHTML = mission ? journeyMission(course, missionIndex) : journeyPage(course);
+    if (mission) wireJourneyMission(course, missionIndex);
+  } else if (id === 'daily') {
     app.innerHTML = dailyPage(course);
     wireDaily(course);
   } else if (id === 'vocabulary') {
@@ -192,14 +210,7 @@ function render() {
       feedback.dataset.result = correct ? 'correct' : 'incorrect';
       observeLesson(course, index, correct);
       let message = (correct ? '✓ To‘g‘ri! ' : 'Javob mos kelmadi. ') + lesson.feedback;
-      if (correct) {
-        completed.add(lessonKey(course, index));
-        try {
-          localStorage.setItem(storageKey, JSON.stringify([...completed]));
-        } catch {
-          message += ' Brauzer natijani saqlay olmadi.';
-        }
-      }
+      if (correct && !completeLesson(course, index)) message += ' Brauzer natijani saqlay olmadi.';
       feedback.textContent = message;
     });
   } else if (course) {
@@ -212,7 +223,7 @@ function render() {
   } else {
     app.innerHTML = home();
   }
-  document.title = (id === 'plan' ? planTitle : id === 'books' ? 'Kitoblar' : id === 'platforms' ? 'Platformalar' : id === 'daily' ? 'Bugungi mashq' : id === 'vocabulary' ? 'Lug‘at' : id === 'test' && course ? course.name + ' testi' : lesson?.title || course?.name || (route === 'progress' ? 'Natijalar' : route === 'courses' ? 'Kurslar' : 'O‘quv maydoni')) + ' — Teacher';
+  document.title = (id === 'journey' ? 'O‘rganish yo‘li' : id === 'plan' ? planTitle : id === 'books' ? 'Kitoblar' : id === 'platforms' ? 'Platformalar' : id === 'daily' ? 'Bugungi mashq' : id === 'vocabulary' ? 'Lug‘at' : id === 'test' && course ? course.name + ' testi' : lesson?.title || course?.name || (route === 'progress' ? 'Natijalar' : route === 'courses' ? 'Kurslar' : 'O‘quv maydoni')) + ' — Teacher';
 }
 
 window.addEventListener('hashchange', () => {
